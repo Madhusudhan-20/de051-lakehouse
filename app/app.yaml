@@ -1,0 +1,9 @@
+command: ["streamlit", "run", "app.py"]
+env:
+  - name: DATABRICKS_WAREHOUSE_ID
+    valueFrom: sql-warehouse
+  - name: CATALOG
+    value: madhusudhan_m
+  # optional: id of the "de051-pipeline" job so the app can trigger a run
+  - name: PIPELINE_JOB_ID
+    value: ""

@@ -1,0 +1,113 @@
+{
+  "catalog": "madhusudhan_m",
+  "landing_volume": "/Volumes/madhusudhan_m/bronze/landing",
+  "quarantine_threshold_pct": 5.0,
+  "late_arrival_days": 1,
+  "sources": {
+    "products": {
+      "format": "csv",
+      "folder": "products",
+      "bronze_table": "bronze.products_raw",
+      "silver_table": "silver.products",
+      "keys": ["product_sku"],
+      "order_by": null,
+      "freshness_check": false,
+      "columns": {
+        "product_sku": "string",
+        "product_name": "string",
+        "category": "string",
+        "brand": "string",
+        "list_price": "decimal(12,2)"
+      },
+      "rules": [
+        {"id": "products_sku_not_null", "column": "product_sku", "type": "not_null", "severity": "error"},
+        {"id": "products_price_valid", "column": "list_price", "type": "type_valid", "severity": "error"},
+        {"id": "products_price_positive", "column": "list_price", "type": "range", "min": 0.01, "max": 100000, "severity": "error"}
+      ]
+    },
+    "orders": {
+      "format": "csv",
+      "folder": "orders",
+      "bronze_table": "bronze.orders_raw",
+      "silver_table": "silver.orders",
+      "keys": ["order_id", "order_line"],
+      "order_by": "updated_ts",
+      "freshness_check": true,
+      "columns": {
+        "order_id": "string",
+        "order_line": "int",
+        "order_ts": "timestamp",
+        "customer_id": "string",
+        "product_sku": "string",
+        "region": "string",
+        "quantity": "int",
+        "unit_price": "decimal(12,2)",
+        "currency": "string",
+        "channel": "string",
+        "updated_ts": "timestamp"
+      },
+      "rules": [
+        {"id": "orders_id_not_null", "column": "order_id", "type": "not_null", "severity": "error"},
+        {"id": "orders_line_valid", "column": "order_line", "type": "type_valid", "severity": "error"},
+        {"id": "orders_ts_valid", "column": "order_ts", "type": "type_valid", "severity": "error"},
+        {"id": "orders_ts_not_null", "column": "order_ts", "type": "not_null", "severity": "error"},
+        {"id": "orders_customer_not_null", "column": "customer_id", "type": "not_null", "severity": "error"},
+        {"id": "orders_quantity_not_null", "column": "quantity", "type": "not_null", "severity": "error"},
+        {"id": "orders_quantity_valid", "column": "quantity", "type": "type_valid", "severity": "error"},
+        {"id": "orders_quantity_range", "column": "quantity", "type": "range", "min": 1, "max": 10000, "severity": "error"},
+        {"id": "orders_price_valid", "column": "unit_price", "type": "type_valid", "severity": "error"},
+        {"id": "orders_price_range", "column": "unit_price", "type": "range", "min": 0.01, "max": 100000, "severity": "error"},
+        {"id": "orders_region_allowed", "column": "region", "type": "allowed", "values": ["NORTH", "SOUTH", "EAST", "WEST", "CENTRAL"], "severity": "error"},
+        {"id": "orders_channel_allowed", "column": "channel", "type": "allowed", "values": ["RETAIL", "ECOM", "WHOLESALE"], "severity": "warn"},
+        {"id": "orders_currency_allowed", "column": "currency", "type": "allowed", "values": ["INR"], "severity": "warn"},
+        {"id": "orders_id_format", "column": "order_id", "type": "regex", "pattern": "^SO-[0-9]{8}-[0-9]{5}$", "severity": "warn"}
+      ]
+    },
+    "shipments": {
+      "format": "json",
+      "folder": "shipments",
+      "bronze_table": "bronze.shipments_raw",
+      "silver_table": "silver.shipments",
+      "keys": ["event_id"],
+      "order_by": "event_ts",
+      "freshness_check": true,
+      "columns": {
+        "event_id": "string",
+        "order_id": "string",
+        "event_type": "string",
+        "event_ts": "timestamp",
+        "warehouse_id": "string",
+        "carrier": "string",
+        "qty_shipped": "int"
+      },
+      "rules": [
+        {"id": "ship_event_not_null", "column": "event_id", "type": "not_null", "severity": "error"},
+        {"id": "ship_order_not_null", "column": "order_id", "type": "not_null", "severity": "error"},
+        {"id": "ship_ts_valid", "column": "event_ts", "type": "type_valid", "severity": "error"},
+        {"id": "ship_ts_not_null", "column": "event_ts", "type": "not_null", "severity": "error"},
+        {"id": "ship_type_allowed", "column": "event_type", "type": "allowed", "values": ["PICKED", "SHIPPED", "DELIVERED"], "severity": "error"},
+        {"id": "ship_qty_valid", "column": "qty_shipped", "type": "type_valid", "severity": "error"},
+        {"id": "ship_qty_range", "column": "qty_shipped", "type": "range", "min": 0, "max": 100000, "severity": "error"}
+      ]
+    }
+  },
+  "anomaly": {
+    "features": ["row_count", "dup_rate", "invalid_rate", "late_rate", "drift_cols", "revenue"],
+    "history_days": 60,
+    "train_days": 40,
+    "contamination": 0.08,
+    "high_risk": 0.7,
+    "medium_risk": 0.4
+  },
+  "ai": {
+    "model": "system.ai.claude-haiku-5-5",
+    "max_exceptions_per_run": 10
+  },
+  "allowed_actions": {
+    "APPLY_SCHEMA_MAPPING": "Approve a column mapping for a drifted source and reprocess the affected file (changes Silver/Gold).",
+    "REPROCESS_FILE": "Re-run Silver/Gold for one file from retained Bronze evidence (idempotent).",
+    "ACK_DUPLICATE_BATCH": "Acknowledge a resent batch; it stays blocked from Silver. No data is deleted.",
+    "WAIT_AND_RERUN": "Dependency not yet delivered; rerun the pipeline when the file arrives. No data change.",
+    "MANUAL_REVIEW": "Route to a data steward; no automated change."
+  }
+}
