@@ -52,7 +52,18 @@ The raw results are stored in `ops.test_results`, `ops.run_log`, `ops.dq_results
 | Approve → execute | Mapping `qty_units->quantity` applied; silver 302 inserted from Bronze evidence; Gold recomputed **only for 2026-12-18** (50 sales rows, 150 orders) |
 | Verify | Exception RESOLVED: 0 affected, INR 0 at risk; AI not called again |
 
-## 5. Issues found and fixed during testing
+## 5. Risk model validation (`ops.model_eval`)
+
+Time split: train on days 0–39, test on days 40–59 with labelled injected anomalies, threshold 0.5. The results are identical across all 4 pipeline runs (deterministic).
+
+| Source | Precision | Recall | F1 | TP | FP | FN | TN |
+|---|---|---|---|---|---|---|---|
+| orders | 0.667 | 1.0 | 0.8 | 2 | 1 | 0 | 17 |
+| shipments | 0.5 | 1.0 | 0.667 | 2 | 2 | 0 | 16 |
+
+Real batches: the normal day-1 and day-2 files stayed below the HIGH threshold (no exception), and the schema-drift file scored 1.0.
+
+## 6. Issues found and fixed during testing
 
 | Issue | Fix |
 |---|---|

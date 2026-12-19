@@ -116,7 +116,14 @@ Upstream renamed `quantity` → `qty_units` and added `promo_code` in `orders_20
 - **Explainable:** robust z-score (median/MAD) per feature; the top 3 drivers are stored with the score
 - `risk = 0.6 · isolation_risk + 0.4 · min(1, max|z|/6)` → HIGH ≥ 0.7
 - An anomaly is raised only if a metric is **≥ 3σ** off, so every alert has a nameable cause
-- **Validation:** time split (train days 0–39, test days 40–59 with injected anomalies) → precision / recall / F1 in `ops.model_eval`
+- **Validation:** time split (train on days 0–39, test on days 40–59 with injected anomalies, threshold 0.5)
+
+| Source | Precision | Recall | F1 | TP / FP / FN / TN |
+|---|---|---|---|---|
+| orders | 0.67 | **1.00** | 0.80 | 2 / 1 / 0 / 17 |
+| shipments | 0.50 | **1.00** | 0.67 | 2 / 2 / 0 / 16 |
+
+All injected anomalies are caught. False positives at 0.5 are only review-level; an exception needs ≥ 0.7 **and** a ≥ 3σ metric. The test set is small (2 anomalies per source), which is a stated limitation
 - **Lesson learned:** an early version flagged a normal day, because corrections were counted as duplicates and the variance was too tight. We fixed the features, not the threshold
 
 ---
