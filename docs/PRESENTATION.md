@@ -65,6 +65,16 @@ Orchestration: Lakeflow job `de051-pipeline` on serverless: actions → bronze �
 
 ---
 
+## Orchestration: Lakeflow job `de051-pipeline`
+
+![w:1150](img/job_graph.png)
+
+- 7 serverless tasks, one shared `run_id`, max 1 concurrent run, 30-minute timeout
+- File-arrival trigger on the landing volume (paused for the demo): compute runs only when data lands
+- Defined as code (YAML / Asset Bundle `databricks.yml`) and version-controlled with the pipeline
+
+---
+
 ## Engineering highlights (55%)
 
 - **Incremental by design:** files are tracked in a manifest; only `PENDING` files reach Silver, and Gold recomputes **only the touched dates and orders**
@@ -151,7 +161,33 @@ All injected anomalies are caught. False positives at 0.5 are only review-level;
 - Quarantined records and the trace of any order from file row to Gold
 - Dry run, then named approval, then execution on the next run (audited in `ops.actions`)
 
-*(insert dashboard and app screenshots)*
+---
+
+## Dashboard: Ops, pipeline health and exceptions
+
+![w:1000](img/dash_ops.png)
+
+---
+
+## Dashboard: Quality, rules, batch risk and reconciliation
+
+![w:1050](img/dash_quality.png)
+
+---
+
+## Dashboard: Quality, per-file reconciliation and failed checks
+
+![w:1000](img/dash_dq_failures.png)
+
+`bronze = valid + quarantined` for every file · the re-sent batch was blocked (`file_not_resent`) · drift was caught (`contract_match`)
+
+---
+
+## Dashboard: Business, curated Gold output
+
+![w:1050](img/dash_business.png)
+
+Net revenue by region, with Dec 14 holding late-arriving orders published on their true date · fulfillment status per order
 
 ---
 
