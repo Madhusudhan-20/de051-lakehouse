@@ -2,7 +2,7 @@
 # Shared bootstrap: import the repo package, load config, resolve the run id.
 import os
 import sys
-from datetime import datetime
+from datetime import datetime, timezone
 
 _src = os.path.abspath(os.path.join(os.getcwd(), "..", "src"))
 if _src not in sys.path:
@@ -22,6 +22,6 @@ CAT = cfg["catalog"]
 LANDING = cfg["landing_volume"]
 
 dbutils.widgets.text("run_id", "")
-RUN_ID = dbutils.widgets.get("run_id").strip() or f"manual-{datetime.utcnow():%Y%m%d-%H%M%S}"
+RUN_ID = dbutils.widgets.get("run_id").strip() or f"manual-{datetime.now(timezone.utc):%Y%m%d-%H%M%S}"
 logger = RunLogger(spark, cfg, RUN_ID)
 print(f"catalog={CAT} run_id={RUN_ID}")

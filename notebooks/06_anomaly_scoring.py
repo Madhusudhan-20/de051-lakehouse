@@ -37,7 +37,8 @@ model = BatchRiskModel(A["contamination"]).fit(hist)
 st = spark.sql(f"""
   SELECT s.source, s.file_name, m.business_date,
          CAST(s.bronze_rows AS DOUBLE) row_count,
-         (s.exact_duplicates + s.superseded) / s.bronze_rows dup_rate,
+         -- only exact re-sent rows count as duplicates; superseded rows are legitimate corrections
+         s.exact_duplicates / s.bronze_rows dup_rate,
          s.quarantined / s.bronze_rows invalid_rate,
          COALESCE(s.late_rows / NULLIF(s.valid_rows, 0), 0) late_rate,
          CAST(size(m.missing_columns) + size(m.extra_columns) AS DOUBLE) drift_cols,
