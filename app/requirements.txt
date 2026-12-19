@@ -1,4 +1,5 @@
-databricks-sql-connector>=3.4
+databricks-sql-connector[pyarrow]>=3.4
+pyarrow
 databricks-sdk>=0.30
 streamlit>=1.38
 pandas
