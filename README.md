@@ -46,6 +46,16 @@ tests/                      unit tests (run in notebook 08, or locally with pyte
 databricks.yml              job definition (Asset Bundle)
 ```
 
+## Dependencies
+
+| Component | Needs |
+|---|---|
+| Pipeline notebooks | Databricks workspace with Unity Catalog and **serverless** compute. PySpark, pandas, numpy and scikit-learn come preinstalled on serverless, so there is nothing to install |
+| AI step | `ai_query` access to `system.ai.claude-haiku-5-5` (configurable in `conf/pipeline_config.json`). It falls back to a template summary if the model is unavailable |
+| Dashboard | A SQL warehouse (here: `madhusudhan_m`, serverless 2X-Small) |
+| Ops app | Databricks Apps; Python packages in [app/requirements.txt](app/requirements.txt) (`databricks-sql-connector[pyarrow]`, `databricks-sdk`, `streamlit`, `pandas`) |
+| Local unit tests (optional) | Python 3.10+, `pandas`, `numpy`, `scikit-learn`, `pytest` |
+
 ## Setup (about 10 minutes)
 
 1. **Get the code into the workspace.** Push this repo to GitHub, then in Databricks go to **Workspace → Create → Git folder** and paste the repo URL. (Or import the folder as a zip.)
