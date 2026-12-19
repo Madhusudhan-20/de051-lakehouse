@@ -98,7 +98,8 @@ spark.sql(f"""
 """)
 spark.sql(f"""
   MERGE INTO {CAT}.ops.exceptions t
-  USING (SELECT * FROM scores WHERE severity = 'HIGH') s
+  -- raise only when explainable: HIGH risk AND at least one metric >= 3 robust SDs from history (z_risk >= 0.5)
+  USING (SELECT * FROM scores WHERE severity = 'HIGH' AND z_risk >= 0.5) s
   ON t.file_name = s.file_name AND t.dataset = s.source
   WHEN NOT MATCHED THEN INSERT (exception_id, exception_type, classification, dataset, file_name, severity, status,
        affected_records, revenue_at_risk, detail, evidence, proposed_action, action_params, risk_score,

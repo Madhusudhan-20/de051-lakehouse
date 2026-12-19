@@ -21,15 +21,20 @@ ANOMALY_KINDS = ["volume_drop", "volume_spike", "invalid_spike", "dup_spike", "s
 def generate_history(source: str, days: int = 60, anomaly_rate: float = 0.08, seed: int = 11,
                      profile: dict = None) -> pd.DataFrame:
     """Synthetic labelled batch history. label=1 rows are injected anomalies (for evaluation only).
-    `profile` ({'row_count': x, 'revenue': y}) re-centres volume/revenue on a measured normal batch (sd = 8%)."""
+    `profile` ({'row_count': x, 'revenue': y}) re-centres volume/revenue on a measured normal batch
+    (sd = 15%, typical day-to-day variation in consumer goods sell-in)."""
     rng = np.random.default_rng(seed + (0 if source == "orders" else 1))
     base = dict(BASELINES[source])
     for k, v in (profile or {}).items():
         if v:
-            base[k] = (float(v), float(v) * 0.08)
+            base[k] = (float(v), float(v) * 0.15)
     rows = []
     for d in range(days):
         r = {f: max(rng.normal(*base[f]), 0.0) if base[f][1] else float(base[f][0]) for f in FEATURES}
+        # volume and revenue move together (a big day is big in both)
+        if base["row_count"][1] and base["revenue"][1]:
+            r["revenue"] = max(base["revenue"][0] * r["row_count"] / base["row_count"][0]
+                               * rng.normal(1.0, 0.05), 0.0)
         r["row_count"] = round(r["row_count"])
         r.update(source=source, day=d, label=0, kind="normal")
         if rng.random() < anomaly_rate:
