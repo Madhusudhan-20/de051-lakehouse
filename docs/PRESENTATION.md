@@ -106,7 +106,7 @@ Orchestration: Lakeflow job `de051-pipeline` on serverless: actions → bronze �
 |---|---|
 | Files ingested | 5 (products, 2× orders, 2× shipments) |
 | Bronze rows | 1,554 |
-| Valid / quarantined | 1,537 / **17** (bad qty, `12.5O` price, `NRTH`, bad date, `SHIPED`, truncated JSON) |
+| Valid / quarantined | 1,537 / **17** (bad qty, `12.5O` price with a letter O, `NRTH`, bad date, `SHIPED`, truncated JSON) |
 | Exact duplicates removed / corrections applied | 8 / 10 |
 | Silver order lines → Gold | 702 → 702 · **INR 12,079,215.82 = INR 12,079,215.82** |
 | Late arrivals | Published on their true date (2026-12-14) |
@@ -237,7 +237,9 @@ All injected anomalies are caught. False positives at 0.5 are only review-level;
 
 ## Dashboard: Quality, rules, batch risk and reconciliation
 
-![h:560](img/dash_quality.png)
+![h:540](img/dash_quality.png)
+
+Batch Risk sums every scoring of a file, so `orders_20261218.csv` shows its score before the fix plus its score after; each individual score is ≤ 1.0
 
 ---
 
