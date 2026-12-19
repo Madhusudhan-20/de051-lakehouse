@@ -61,7 +61,7 @@ OPS     run_log · dq_results · file stats · exceptions · actions · batch_me
    └─► AI/BI dashboard                            └─► Ops app / approval → dry run → execute
 ```
 
-Orchestration: actions → bronze → silver → gold → quality → anomaly → AI (one run_id per run)
+Orchestration: Lakeflow job `de051-pipeline` on serverless: actions → bronze → silver → gold → quality → anomaly → AI (one run_id per run)
 
 ---
 
@@ -146,7 +146,7 @@ All injected anomalies are caught. False positives at 0.5 are only review-level;
 - Quality: quarantine by rule and file, file reconciliation, batch risk scores
 - Business: daily net revenue by region, units
 
-**Ops console (Databricks App / `09_actions` notebook)**
+**Ops console: Databricks App `de051-ops`** (same flow also in the `09_actions` notebook)
 - Exception list, then evidence, AI explanation and risk drivers
 - Quarantined records and the trace of any order from file row to Gold
 - Dry run, then named approval, then execution on the next run (audited in `ops.actions`)
@@ -163,7 +163,7 @@ All injected anomalies are caught. False positives at 0.5 are only review-level;
 | Bad rows quarantined, rest published | **Batch quality gate:** hold the whole file if > 20% fails |
 | Reconciliation raises an exception | **Automatic Gold rollback** with `RESTORE TABLE … VERSION AS OF` |
 | Synthetic model history | Train on real `ops.batch_metrics`; evaluate against generator ground truth |
-| Manual run | File-arrival trigger, serverless job, cost per run from `system.billing` |
+| Serverless Lakeflow job, file-arrival trigger paused for the demo | Unpause the trigger; show cost per run from `system.billing` |
 | Products overwritten (SCD1) | SCD2 for reference data; UC row filters and masks |
 
 ---
