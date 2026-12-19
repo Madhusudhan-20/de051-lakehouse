@@ -136,6 +136,40 @@ Upstream renamed `quantity` → `qty_units` and added `promo_code` in `orders_20
 
 <!-- _class: small -->
 
+## Test evidence: 19 / 19 PASS (`08_tests_and_trace`, stored in `ops.test_results`)
+
+| Test | Result |
+|---|---|
+| 11 unit tests: config validation, rule rejection, anomaly model, time-split evaluation, AI guard-rails, garbage-response safety, error classification, generator scenarios | PASS |
+| No silent loss: bronze = valid + quarantined | PASS · 1,554 = 1,537 + 17 |
+| No silent loss: valid = kept + duplicates + superseded | PASS · 1,537 = 1,519 + 8 + 10 |
+| Bronze rows = manifest row counts (orders) | PASS · 732 = 732 |
+| Unique business keys in silver products / orders / shipments | PASS · 0 duplicates |
+| Silver orders reconcile to gold.daily_sales | PASS · 702 lines, INR 12,079,215.82 both |
+| **Idempotent replay** (day-2 file forced back through Silver and Gold) | PASS · every table identical before and after |
+
+**Found and fixed during testing:** a false anomaly on a normal day (corrections counted as duplicates; variance too tight), and a duplicate approval executed 3 times (now blocked; one execution per exception)
+
+---
+
+<!-- _class: small -->
+
+## Trace a record: `SO-20261216-00021`, source to Gold
+
+| Layer | Evidence |
+|---|---|
+| **Bronze** | Line 1 has qty **1** in `orders_20261216.csv` row 40, and qty **4** (correction) in `orders_20261217.csv` row 404 · `_file_hash`, `_ingest_run_id` kept |
+| **Quarantine** | None: all versions passed the rules |
+| **Silver** | Line 1 has qty **4**, source `orders_20261217.csv`: the latest `updated_ts` wins via MERGE |
+| **Gold** | `order_fulfillment`: 35 ordered, 32 shipped, **DELIVERED_PARTIAL**, lead time 20.9 h · counted in the 2026-12-16 CENTRAL `daily_sales` cells |
+
+Retries: Bronze and quarantine are replaced by file hash, so a crash and retry never double-loads · only `TRANSIENT` errors are retried, with backoff
+Audit: every step is in `ops.run_log`, every check in `ops.dq_results`, every approval in `ops.actions`
+
+---
+
+<!-- _class: small -->
+
 ## Data science: batch risk score
 
 - **Unit:** one batch (file). **Features:** row_count, dup_rate, invalid_rate, late_rate, drift_cols, revenue
