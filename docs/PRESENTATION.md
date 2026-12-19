@@ -2,6 +2,15 @@
 marp: true
 paginate: true
 title: DE-051 Incremental Warehouse Modernisation
+style: |
+  section { font-size: 24px; padding: 40px 60px; }
+  section.small { font-size: 19px; }
+  section.small table { font-size: 17px; }
+  section.small h2 { margin-bottom: 8px; }
+  section.shot { padding: 30px 40px; }
+  section.shot h2 { font-size: 30px; margin: 0 0 10px 0; }
+  section.shot p { font-size: 18px; margin: 6px 0 0 0; }
+  img { display: block; margin: 0 auto; }
 ---
 
 # DE-051 · Incremental Warehouse Modernisation
@@ -26,6 +35,8 @@ Bronze → Silver → Gold, with built-in data quality, risk scoring, AI inciden
 
 ---
 
+<!-- _class: small -->
+
 ## Design principles: fail safely
 
 | Situation | Outcome |
@@ -34,13 +45,11 @@ Bronze → Silver → Gold, with built-in data quality, risk scoring, AI inciden
 | Unusual but valid (late orders, corrections) | **Continue and flag**: `is_late`, the latest version wins |
 | Shape change, re-sent batch, missing feed | **Hold and raise an exception**: Gold keeps its last good numbers |
 
-1. Never lose data
-2. Never publish bad data
-3. Never double-count
-4. Always explain
-5. Spend only when there is work
+**Guarantees:** 1 · Never lose data  2 · Never publish bad data  3 · Never double-count  4 · Always explain  5 · Spend only when there is work
 
 ---
+
+<!-- _class: small -->
 
 ## Architecture
 
@@ -67,13 +76,15 @@ Orchestration: Lakeflow job `de051-pipeline` on serverless: actions → bronze �
 
 ## Orchestration: Lakeflow job `de051-pipeline`
 
-![w:1150](img/job_graph.png)
+![w:1180](img/job_graph.png)
 
 - 7 serverless tasks, one shared `run_id`, max 1 concurrent run, 30-minute timeout
 - File-arrival trigger on the landing volume (paused for the demo): compute runs only when data lands
 - Defined as code (YAML / Asset Bundle `databricks.yml`) and version-controlled with the pipeline
 
 ---
+
+<!-- _class: small -->
 
 ## Engineering highlights (55%)
 
@@ -86,6 +97,8 @@ Orchestration: Lakeflow job `de051-pipeline` on serverless: actions → bronze �
 - **Error classes:** `TRANSIENT` (retried with backoff), `SOURCE_DATA` and `DEPENDENCY` (fail fast and raise an exception)
 
 ---
+
+<!-- _class: small -->
 
 ## Result 1: happy path (measured)
 
@@ -101,6 +114,8 @@ Orchestration: Lakeflow job `de051-pipeline` on serverless: actions → bronze �
 | Tests | **19 / 19 PASS**, including an idempotent replay with identical before/after |
 
 ---
+
+<!-- _class: small -->
 
 ## Result 2: injected fault (schema drift)
 
@@ -119,6 +134,8 @@ Upstream renamed `quantity` → `qty_units` and added `promo_code` in `orders_20
 
 ---
 
+<!-- _class: small -->
+
 ## Data science: batch risk score
 
 - **Unit:** one batch (file). **Features:** row_count, dup_rate, invalid_rate, late_rate, drift_cols, revenue
@@ -126,7 +143,15 @@ Upstream renamed `quantity` → `qty_units` and added `promo_code` in `orders_20
 - **Explainable:** robust z-score (median/MAD) per feature; the top 3 drivers are stored with the score
 - `risk = 0.6 · isolation_risk + 0.4 · min(1, max|z|/6)` → HIGH ≥ 0.7
 - An anomaly is raised only if a metric is **≥ 3σ** off, so every alert has a nameable cause
-- **Validation:** time split (train on days 0–39, test on days 40–59 with injected anomalies, threshold 0.5)
+- **Lesson learned:** an early version flagged a normal day, because corrections were counted as duplicates and the variance was too tight. We fixed the features, not the threshold
+
+---
+
+<!-- _class: small -->
+
+## Data science: validation
+
+Time split: train on days 0–39, test on days 40–59 with labelled injected anomalies, threshold 0.5
 
 | Source | Precision | Recall | F1 | TP / FP / FN / TN |
 |---|---|---|---|---|
@@ -134,9 +159,12 @@ Upstream renamed `quantity` → `qty_units` and added `promo_code` in `orders_20
 | shipments | 0.50 | **1.00** | 0.67 | 2 / 2 / 0 / 16 |
 
 All injected anomalies are caught. False positives at 0.5 are only review-level; an exception needs ≥ 0.7 **and** a ≥ 3σ metric. The test set is small (2 anomalies per source), which is a stated limitation
-- **Lesson learned:** an early version flagged a normal day, because corrections were counted as duplicates and the variance was too tight. We fixed the features, not the threshold
+
+**On real batches:** the normal day-1 and day-2 files stayed below HIGH (no exception), the schema-drift file scored **1.0**, and the re-sent batch scored HIGH
 
 ---
+
+<!-- _class: small -->
 
 ## Responsible AI
 
@@ -163,33 +191,43 @@ All injected anomalies are caught. False positives at 0.5 are only review-level;
 
 ---
 
+<!-- _class: shot -->
+
 ## Dashboard: Ops, pipeline health and exceptions
 
-![w:1000](img/dash_ops.png)
+![h:560](img/dash_ops.png)
 
 ---
+
+<!-- _class: shot -->
 
 ## Dashboard: Quality, rules, batch risk and reconciliation
 
-![w:1050](img/dash_quality.png)
+![h:560](img/dash_quality.png)
 
 ---
 
+<!-- _class: shot -->
+
 ## Dashboard: Quality, per-file reconciliation and failed checks
 
-![w:1000](img/dash_dq_failures.png)
+![h:520](img/dash_dq_failures.png)
 
 `bronze = valid + quarantined` for every file · the re-sent batch was blocked (`file_not_resent`) · drift was caught (`contract_match`)
 
 ---
 
+<!-- _class: shot -->
+
 ## Dashboard: Business, curated Gold output
 
-![w:1050](img/dash_business.png)
+![h:520](img/dash_business.png)
 
 Net revenue by region, with Dec 14 holding late-arriving orders published on their true date · fulfillment status per order
 
 ---
+
+<!-- _class: small -->
 
 ## Limitations and next steps
 
