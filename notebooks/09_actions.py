@@ -102,6 +102,10 @@ if MODE in ("dry_run", "approve"):
                       "params": params, "dry_run": preview}, indent=2))
     if MODE == "approve":
         assert approver, "approver is required for approval"
+        pending = spark.table(ACT).where((F.col("exception_id") == eid) & (F.col("status") == "APPROVED")).count()
+        if e.status != "OPEN" or pending:
+            print(f"Not approved again: exception status is {e.status}, {pending} approved action(s) already pending.")
+            dbutils.notebook.exit("ALREADY_APPROVED")
         spark.createDataFrame([(str(uuid.uuid4()), eid, e.proposed_action, json.dumps(params), "execute",
                                 json.dumps(preview), "APPROVED", approver, now_utc(), approver, now_utc())],
                               "action_id string, exception_id string, action_type string, params string, mode string, "
@@ -116,7 +120,13 @@ if MODE in ("dry_run", "approve"):
 
 approved = spark.table(ACT).where(F.col("status") == "APPROVED").orderBy("approved_at").collect()
 print(f"{len(approved)} approved action(s) to execute")
+done_exceptions = set()
 for a in approved:
+    if a.exception_id in done_exceptions:   # one execution per exception per run
+        spark.sql(f"UPDATE {ACT} SET status = 'SKIPPED_DUPLICATE', executed_run = '{RUN_ID}', "
+                  f"executed_at = current_timestamp() WHERE action_id = '{a.action_id}'")
+        continue
+    done_exceptions.add(a.exception_id)
     with logger.step(f"action:{a.action_type}:{a.action_id[:8]}", raise_on_error=False) as s:
         params = json.loads(a.params or "{}")
         params.update(_action_id=a.action_id, _approver=(a.approved_by or "").replace("'", ""))
