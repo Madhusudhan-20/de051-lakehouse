@@ -72,9 +72,11 @@ databricks.yml              job definition (Asset Bundle)
 | 1 | `01_generate_data` with `scenario=baseline`, then `run_pipeline` | 5 files ingested. Malformed rows quarantined (negative qty, `12.5O` price, blank customer, `NRTH`, bad timestamp, invalid `SHIPED`, truncated JSON). Exact duplicates removed, later corrections win, late arrivals flagged. All reconciliation checks pass and no exceptions are raised (happy path). |
 | 2 | `08_tests_and_trace` | Unit tests pass, plus the no-silent-loss, uniqueness, Silver↔Gold and **idempotent replay** checks. The trace shows one order from file row to Gold. |
 | 3 | `01_generate_data` with `scenario=fault_schema_drift`, then `run_pipeline` | Bronze flags `orders_20261218.csv` (missing `quantity`; extra `qty_units`, `promo_code`). All of its rows are quarantined, not lost. A `SCHEMA_DRIFT` exception records the revenue at risk, a HIGH risk score (top drivers `drift_cols` and `invalid_rate`), the proposed mapping `qty_units → quantity` (castable ratio 1.0), and an AI summary. |
-| 4 | Ops app: open the exception, run **Dry run**, then **Approve** | The dry run shows the rows recoverable, the revenue restored and *deletes: 0*. The approval is written to `ops.actions`. |
+| 4 | `09_actions` with `mode=dry_run`, the `exception_id` and an `approver`, then again with `mode=approve` (or the same in the Ops app) | The dry run shows the rows recoverable, the revenue restored and *deletes: 0*. The approval is written to `ops.actions`. |
 | 5 | `run_pipeline` again | `09_actions` applies the mapping and re-queues the file. Silver reprocesses it from Bronze evidence and Gold recomputes 2026-12-18. The exception becomes `RESOLVED`. |
 | 6 | Optional: `fault_duplicate_batch` or `fault_delayed_file` | A re-sent file is blocked by its SHA-256 (`DUPLICATE_BATCH`, no double counting). A missing shipments feed raises a `DELAYED_FILE` exception classed as DEPENDENCY, with the order value lacking logistics status. It resolves itself once the file lands. |
+
+Measured results for every step are in [docs/TEST_EVIDENCE.md](docs/TEST_EVIDENCE.md). The deck is [docs/PRESENTATION.md](docs/PRESENTATION.md).
 
 ## How the risk score works
 
