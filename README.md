@@ -86,7 +86,11 @@ databricks.yml              job definition (Asset Bundle)
 | 5 | `run_pipeline` again | `09_actions` applies the mapping and re-queues the file. Silver reprocesses it from Bronze evidence and Gold recomputes 2026-12-18. The exception becomes `RESOLVED`. |
 | 6 | Optional: `fault_duplicate_batch` or `fault_delayed_file` | A re-sent file is blocked by its SHA-256 (`DUPLICATE_BATCH`, no double counting). A missing shipments feed raises a `DELAYED_FILE` exception classed as DEPENDENCY, with the order value lacking logistics status. It resolves itself once the file lands. |
 
-Measured results for every step are in [docs/TEST_EVIDENCE.md](docs/TEST_EVIDENCE.md). The deck is [docs/PRESENTATION.md](docs/PRESENTATION.md).
+**Measured results**
+- Happy path: every step succeeds with 0 exceptions. Bronze 1,554 rows = 1,537 valid + 17 quarantined. Silver = Gold (702 lines, INR 12,079,215.82). 19/19 tests pass, including the idempotent replay.
+- Schema drift: 302 rows quarantined and INR 5,292,400.08 flagged at risk (risk score 1.0). After approval, all 302 rows are recovered, Gold is recomputed for 2026-12-18 only, and the exception is `RESOLVED`.
+- Duplicate batch: a byte-identical re-send is blocked by its hash, with no double counting.
+- Risk model (time split): orders precision 0.67, recall 1.0, F1 0.80; shipments precision 0.50, recall 1.0, F1 0.67. Results are identical across reruns.
 
 ## How the risk score works
 
